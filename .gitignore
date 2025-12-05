@@ -57,3 +57,6 @@ Thumbs.db
 *.pid
 *.seed
 *.pid.lock
+
+# Frontend (use repofront or main branch)
+frontend/
