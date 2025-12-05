@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import api from '../services/api';
 import { Ticket, Task, Contact, User, TicketStatus, Priority, ChannelType, TaskStatus, CalendarEvent, EventType, FlowNode, FlowConnection } from '../types';
 import { MessageCircle, Clock } from 'lucide-react';
 
@@ -257,6 +258,8 @@ const INITIAL_FLOW_CONNECTIONS: FlowConnection[] = [
     { id: 'c1', from: 'start-1', to: 'cond-1' }
 ];
 
+const API_ENABLED = Boolean(import.meta.env.VITE_API_URL);
+
 // --- CONTEXT DEFINITION ---
 
 interface DataContextType {
@@ -328,6 +331,31 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (storedFlowConnections) setFlowConnections(JSON.parse(storedFlowConnections));
     }, []);
 
+    useEffect(() => {
+        if (!API_ENABLED) return;
+        const fetchRemote = async () => {
+            try {
+                const [remoteTickets, remoteTasks, remoteContacts, remoteEvents, remoteFlowNodes, remoteFlowConnections] = await Promise.all([
+                    api.getTickets(),
+                    api.getTasks(),
+                    api.getContacts(),
+                    api.getEvents(),
+                    api.getFlowNodes(),
+                    api.getFlowConnections()
+                ]);
+                setTickets(remoteTickets);
+                setTasks(remoteTasks);
+                setContacts(remoteContacts);
+                setEvents(remoteEvents);
+                setFlowNodes(remoteFlowNodes);
+                setFlowConnections(remoteFlowConnections);
+            } catch (error) {
+                console.error('Falha ao sincronizar com API', error);
+            }
+        };
+        fetchRemote();
+    }, []);
+
     // Save to LocalStorage whenever state changes
     useEffect(() => { localStorage.setItem('ghitdesk_tickets', JSON.stringify(tickets)); }, [tickets]);
     useEffect(() => { localStorage.setItem('ghitdesk_tasks', JSON.stringify(tasks)); }, [tasks]);
@@ -338,28 +366,91 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     useEffect(() => { localStorage.setItem('ghitdesk_flow_connections', JSON.stringify(flowConnections)); }, [flowConnections]);
 
     // Actions
-    const addTicket = (ticket: Ticket) => setTickets(prev => [ticket, ...prev]);
+    const addTicket = (ticket: Ticket) => {
+        setTickets(prev => [ticket, ...prev]);
+        if (API_ENABLED) {
+            api.createTicket(ticket)
+                .then(saved => setTickets(prev => [saved, ...prev.filter(t => t.id !== ticket.id)]))
+                .catch(err => console.error('Erro ao criar ticket na API', err));
+        }
+    };
     const updateTicket = (id: string, updates: Partial<Ticket>) => {
         setTickets(prev => prev.map(t => t.id === id ? { ...t, ...updates } : t));
+        if (API_ENABLED) {
+            api.updateTicket(id, updates)
+                .then(saved => setTickets(prev => prev.map(t => t.id === id ? saved : t)))
+                .catch(err => console.error('Erro ao atualizar ticket na API', err));
+        }
     };
-    const deleteTicket = (id: string) => setTickets(prev => prev.filter(t => t.id !== id));
+    const deleteTicket = (id: string) => {
+        setTickets(prev => prev.filter(t => t.id !== id));
+        if (API_ENABLED) {
+            api.deleteTicket(id).catch(err => console.error('Erro ao remover ticket na API', err));
+        }
+    };
 
-    const addTask = (task: Task) => setTasks(prev => [task, ...prev]);
+    const addTask = (task: Task) => {
+        setTasks(prev => [task, ...prev]);
+        if (API_ENABLED) {
+            api.createTask(task)
+                .then(saved => setTasks(prev => [saved, ...prev.filter(t => t.id !== task.id)]))
+                .catch(err => console.error('Erro ao criar task na API', err));
+        }
+    };
     const updateTask = (id: string, updates: Partial<Task>) => {
         setTasks(prev => prev.map(t => t.id === id ? { ...t, ...updates } : t));
+        if (API_ENABLED) {
+            api.updateTask(id, updates)
+                .then(saved => setTasks(prev => prev.map(t => t.id === id ? saved : t)))
+                .catch(err => console.error('Erro ao atualizar task na API', err));
+        }
     };
-    const deleteTask = (id: string) => setTasks(prev => prev.filter(t => t.id !== id));
+    const deleteTask = (id: string) => {
+        setTasks(prev => prev.filter(t => t.id !== id));
+        if (API_ENABLED) {
+            api.deleteTask(id).catch(err => console.error('Erro ao remover task na API', err));
+        }
+    };
 
-    const addContact = (contact: Contact) => setContacts(prev => [contact, ...prev]);
+    const addContact = (contact: Contact) => {
+        setContacts(prev => [contact, ...prev]);
+        if (API_ENABLED) {
+            api.createContact(contact)
+                .then(saved => setContacts(prev => [saved, ...prev.filter(c => c.id !== contact.id)]))
+                .catch(err => console.error('Erro ao criar contato na API', err));
+        }
+    };
     const updateContact = (id: string, updates: Partial<Contact>) => {
         setContacts(prev => prev.map(c => c.id === id ? { ...c, ...updates } : c));
+        if (API_ENABLED) {
+            api.updateContact(id, updates)
+                .then(saved => setContacts(prev => prev.map(c => c.id === id ? saved : c)))
+                .catch(err => console.error('Erro ao atualizar contato na API', err));
+        }
     };
 
-    const addEvent = (event: CalendarEvent) => setEvents(prev => [...prev, event]);
+    const addEvent = (event: CalendarEvent) => {
+        setEvents(prev => [...prev, event]);
+        if (API_ENABLED) {
+            api.createEvent(event)
+                .then(saved => setEvents(prev => [...prev.filter(e => e.id !== event.id), saved]))
+                .catch(err => console.error('Erro ao criar evento na API', err));
+        }
+    };
     const updateEvent = (id: string, updates: Partial<CalendarEvent>) => {
         setEvents(prev => prev.map(e => e.id === id ? { ...e, ...updates } : e));
+        if (API_ENABLED) {
+            api.updateEvent(id, updates)
+                .then(saved => setEvents(prev => prev.map(e => e.id === id ? saved : e)))
+                .catch(err => console.error('Erro ao atualizar evento na API', err));
+        }
     };
-    const deleteEvent = (id: string) => setEvents(prev => prev.filter(e => e.id !== id));
+    const deleteEvent = (id: string) => {
+        setEvents(prev => prev.filter(e => e.id !== id));
+        if (API_ENABLED) {
+            api.deleteEvent(id).catch(err => console.error('Erro ao remover evento na API', err));
+        }
+    };
 
     const addUser = (user: User) => setUsers(prev => [...prev, user]);
 

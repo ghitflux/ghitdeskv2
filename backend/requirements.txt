@@ -1,0 +1,7 @@
+Django>=5.0,<6.0
+djangorestframework>=3.15.0
+django-tenants @ git+https://github.com/django-tenants/django-tenants.git
+djangorestframework-simplejwt>=5.3.0
+django-cors-headers>=4.3.1
+psycopg[binary]>=3.1.18
+python-dotenv>=1.0.1

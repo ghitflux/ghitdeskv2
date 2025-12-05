@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: ghitdesk_postgres
+    environment:
+      POSTGRES_DB: ghitdesk
+      POSTGRES_USER: ghitdesk
+      POSTGRES_PASSWORD: ghitdesk_dev_2024
+      POSTGRES_INITDB_ARGS: "-E UTF8 --locale=pt_BR.UTF-8"
+    ports:
+      - "5432:5432"
+    volumes:
+      - ghitdesk_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ghitdesk"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  ghitdesk_postgres_data:
+    driver: local
